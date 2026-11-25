@@ -1,0 +1,61 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Crumbs from '../../components/Crumbs.astro';
+import ArticleCard from '../../components/ArticleCard.astro';
+import { SITE } from '../../data/site.js';
+import { getArticles, related, fmtDate, sevClass } from '../../lib/articles.js';
+export async function getStaticPaths() {
+  const all = await getArticles();
+  return all.map((a) => ({ params: { slug: a.data.slug }, props: { a, rel: related(a, all) } }));
+}
+const { a, rel } = Astro.props;
+const d = a.data;
+const { Content, headings } = await render(a);
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const crumbs = [{ name: 'Home', href: '/' }, { name: a.section.title, href: a.section.href }, { name: a.item.title, href: a.item.href }, { name: d.title, href: a.url }];
+const technical = ['Malware Technical Analysis', 'Technical Tutorial', 'Vulnerability Investigation', 'Research and Analysis'].includes(d.article_type);
+const ld = { '@context': 'https://schema.org', '@type': technical ? 'TechArticle' : 'Article', headline: d.title, description: d.description,
+  datePublished: d.published.toISOString(), dateModified: (d.updated || d.published).toISOString(), keywords: d.tags.join(', '),
+  author: { '@type': 'Organization', name: d.author === 'Research Team' ? SITE.name : d.author },
+  publisher: { '@type': 'Organization', name: SITE.name }, image: new URL('/og-default.png', SITE.url).href, articleSection: a.section.title, about: d.region, mainEntityOfPage: new URL(a.url, SITE.url).href };
+---
+<Base title={d.title} seoTitle={d.seo_title} ogType="article" published={d.published} modified={d.updated || d.published} path={a.url} crumbs={crumbs} description={d.description} extraLd={[ld]}>
+  <div class="phero"><div class="wrap">
+    <h1>{d.title}</h1><p>{d.description}</p>
+    <div class="chips">
+      <span><b>Published</b> {fmtDate(d.published)}</span>
+      <span><b>Updated</b> {fmtDate(d.updated || d.published)}</span>
+      <span><b>Author</b> {d.author}</span>
+      <span><b>Region</b> {d.region}</span>
+      <span><b>Type</b> {d.article_type}</span>
+      <span><b>Reading time</b> {a.minutes} min</span>
+      {d.severity && <span class={`sev ${sevClass(d.severity)}`}>Severity: {d.severity}</span>}
+    </div>
+  </div></div>
+  <div class="wrap"><Crumbs crumbs={crumbs} />
+    <div class="alayout">
+      <article>
+        {d.sample && <p class="note">Sample article. It shows the layout and does not describe a real incident or research finding.</p>}
+        <div class="prose"><Content /></div>
+        {d.tags.length > 0 && <ul class="tags" aria-label="Tags">{d.tags.map((t) => <li>{t}</li>)}</ul>}
+      </article>
+      {toc.length > 0 && (
+        <aside><details class="toc" id="toc"><summary>On this page</summary>
+          <ol>{toc.map((h) => <li class={`d${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+        </details></aside>
+      )}
+    </div>
+  </div>
+  {rel.length > 0 && <section class="band grey"><div class="wrap"><h2>Related articles</h2>
+    <div class="cards">{rel.map((r) => <ArticleCard a={r} />)}</div></div></section>}
+  <script is:inline>
+    const t = document.getElementById('toc');
+    if (t) {
+      if (matchMedia('(min-width:1001px)').matches) t.open = true;
+      const links = [...t.querySelectorAll('a')];
+      const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) links.forEach((l) => l.classList.toggle('on', l.hash === '#' + e.target.id)); }), { rootMargin: '0px 0px -70% 0px' });
+      links.forEach((l) => { const h = document.getElementById(l.hash.slice(1)); if (h) io.observe(h); });
+    }
+  </script>
+</Base>

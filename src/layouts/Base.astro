@@ -1,0 +1,71 @@
+---
+import '../styles/global.css';
+import { SITE, SECTIONS, CONTACT_HREF, ALERTS_HREF } from '../data/site.js';
+const { title, description, path = '/', crumbs = [], noindex = false, home = false, extraLd = [], seoTitle, ogType = 'website', published, modified } = Astro.props;
+const heading = seoTitle || title;
+const long = `${heading} | ${SITE.name}`, short = `${heading} | ${SITE.brand}`;
+const full = home ? SITE.homeTitle : long.length <= 60 ? long : short.length <= 60 ? short : heading;
+const image = new URL('/og-default.png', SITE.url).href;
+const url = new URL(path, SITE.url).href;
+const ld = [
+  home && { '@context': 'https://schema.org', '@type': 'Organization', name: SITE.name, url: SITE.url },
+  home && { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.name, url: SITE.url },
+  { '@context': 'https://schema.org', '@type': 'WebPage', name: title, description, url },
+  crumbs.length > 0 && { '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.href, SITE.url).href })) },
+  ...extraLd,
+].filter(Boolean);
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{full}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={url} />
+  {noindex && <meta name="robots" content="noindex" />}
+  <meta property="og:type" content={ogType} /><meta property="og:site_name" content={SITE.name} />
+  <meta property="og:title" content={full} /><meta property="og:description" content={description} /><meta property="og:url" content={url} />
+  <meta property="og:image" content={image} /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" /><meta name="twitter:image" content={image} />
+  {published && <meta property="article:published_time" content={new Date(published).toISOString()} />}
+  {modified && <meta property="article:modified_time" content={new Date(modified).toISOString()} />}
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@700;800&display=swap" rel="stylesheet" />
+  {ld.map((o) => <script type="application/ld+json" set:html={JSON.stringify(o)} />)}
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="util"><div class="wrap">
+    <a class="demo" href={CONTACT_HREF}>Request a briefing</a>
+    <a href={CONTACT_HREF}>Contact Us</a>
+    <a href="/search/">Search</a>
+  </div></div>
+  <header class="top"><div class="wrap">
+    <a class="logo" href="/" aria-label={`${SITE.name} home`}><i></i><span><b>{SITE.short}</b><small>{SITE.sub}</small></span></a>
+    <button class="burger" aria-expanded="false" aria-controls="menu">Menu</button>
+    <nav aria-label="Main"><ul class="menu" id="menu">
+      {SECTIONS.map((s) => (
+        <li><a href={s.href}>{s.title}</a>
+          <ul class="sub">{s.items.map((i) => <li><a href={i.href}>{i.title}</a></li>)}</ul></li>
+      ))}
+    </ul></nav>
+  </div></header>
+  <div class="fab"><a class="atk" href={ALERTS_HREF}>Under attack?</a><a class="ct" href={CONTACT_HREF}>Contact</a></div>
+  <main id="main"><slot /></main>
+  <footer class="foot"><div class="wrap">
+    <div class="cols">
+      {SECTIONS.map((s) => (
+        <div><h3><a href={s.href}>{s.title}</a></h3>{s.items.map((i) => <a href={i.href}>{i.title}</a>)}</div>
+      ))}
+    </div>
+    <p class="legal">© {new Date().getFullYear()} {SITE.name}. Articles summarize the sources listed in each one. Check the original source before acting on any figure.</p>
+  </div></footer>
+  <script is:inline>
+    const b = document.querySelector('.burger'), m = document.getElementById('menu');
+    b.addEventListener('click', () => { const o = m.classList.toggle('open'); b.setAttribute('aria-expanded', o); });
+  </script>
+</body>
+</html>

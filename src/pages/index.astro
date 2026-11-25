@@ -1,0 +1,66 @@
+---
+import Base from '../layouts/Base.astro';
+import ArticleCard from '../components/ArticleCard.astro';
+import { SECTIONS, ALERTS_HREF } from '../data/site.js';
+import { getArticles, sevClass } from '../lib/articles.js';
+const all = await getArticles();
+const latest = all.slice(0, 3);
+const alerts = all.filter((a) => ['Critical', 'High'].includes(a.data.severity)).slice(0, 4);
+const kenya = all.filter((a) => ['Kenya', 'East Africa', 'Africa'].includes(a.data.region)).slice(0, 3);
+const cats = SECTIONS.filter((s) => s.key !== 'home');
+const crumbs = [{ name: 'Home', href: '/' }];
+---
+<Base home title="Home" path="/" crumbs={crumbs}
+  description="Independent cybersecurity intelligence, vulnerability analysis and research covering Kenya, Africa and the rest of the world.">
+  <section class="hero"><div class="wrap">
+    <h1><span class="hl">Cyber threats don’t stop at borders.</span><br /><span class="hl dark">Neither does our research.</span></h1>
+    <p>Independent intelligence, vulnerability analysis and research covering Kenya, Africa and the rest of the world.</p>
+    <form class="search" action="/search/" role="search">
+      <input type="search" name="q" placeholder="Search CVEs, malware, threat actors, incidents" aria-label="Search the site" />
+      <button type="submit">Search</button>
+    </form>
+    <a class="btn dark" href="/intelligence/">Explore intelligence</a>
+    <a class="btn" href="/research/">Read the research</a>
+  </div></section>
+
+  <div class="wrap strip">
+    <article><div class="thumb">Alerts</div><div><h3>Critical Security Alerts</h3><p>Urgent threats with severity levels and clear next steps.</p><a class="more" href={ALERTS_HREF}>See alerts</a></div></article>
+    <article><div class="thumb">Africa</div><div><h3>Kenya & Africa Cyber Intelligence</h3><p>Regional threat reporting written for local defenders.</p><a class="more" href="/pages/intelligence/kenya-africa-cyber-intelligence/">Read more</a></div></article>
+    <article><div class="thumb">Reports</div><div><h3>Research & Publications</h3><p>Long-form investigations and periodic threat reports.</p><a class="more" href="/research/">Browse research</a></div></article>
+  </div>
+
+  {latest.length > 0 && <section class="band"><div class="wrap">
+    <h2>Latest cybersecurity intelligence</h2>
+    <div class="cards">{latest.map((a) => <ArticleCard a={a} />)}</div>
+  </div></section>}
+
+  {alerts.length > 0 && <section class="band grey"><div class="wrap">
+    <h2>Critical security alerts</h2>
+    <p class="lede">Articles rated Critical or High, newest first.</p>
+    {alerts.map((a) => (
+      <div class="alert"><span class={`sev ${sevClass(a.data.severity)}`}>{a.data.severity}</span>
+        <div><strong><a href={a.url}>{a.data.title}</a></strong><br />{a.data.description}</div></div>
+    ))}
+    <p><a class="more" href={ALERTS_HREF}>All critical alerts</a></p>
+  </div></section>}
+
+  <section class="band plum"><div class="wrap">
+    <h2>Kenya and Africa, in equal depth</h2>
+    <p class="lede">Regional threats, cybercrime developments and incident investigations get their own coverage alongside Europe, North America, Asia, the Middle East, South America and Oceania.</p>
+    {kenya.length > 0 && <div class="cards" style="margin-bottom:28px">{kenya.map((a) => <ArticleCard a={a} />)}</div>}
+    <a class="btn pink" href="/pages/intelligence/kenya-africa-cyber-intelligence/">Kenya & Africa intelligence</a>
+    <a class="btn" href="/pages/incidents/kenya-africa-cyber-incidents/">Regional incidents</a>
+  </div></section>
+
+  <section class="band"><div class="wrap">
+    <h2>Explore our research categories</h2>
+    <p class="lede">Seven sections, each with five focused areas.</p>
+    <div class="cards">{cats.map((s) => <a class="card" href={s.href}><h3>{s.title}</h3><p>{s.blurb}</p></a>)}</div>
+  </div></section>
+
+  <section class="band grey"><div class="wrap">
+    <h2>About the platform</h2>
+    <p class="lede">We collect, verify and explain cybersecurity information for professionals and everyday readers alike. Every article separates confirmed facts from claims and links to its sources.</p>
+    <a class="more" href="/pages/about/research-methodology/">How we verify information</a>
+  </div></section>
+</Base>

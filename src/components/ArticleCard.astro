@@ -1,0 +1,12 @@
+---
+import { fmtDate, sevClass } from '../lib/articles.js';
+const { a } = Astro.props;
+const d = a.data;
+---
+<a class="card acard" href={a.url}>
+  <span class="meta">{a.item.title}</span>
+  <h3>{d.title}</h3>
+  <p>{d.description}</p>
+  <span class="meta">{fmtDate(d.published)}, {a.minutes} min read</span>
+  {d.severity && <span class={`sev ${sevClass(d.severity)}`}>{d.severity}</span>}
+</a>

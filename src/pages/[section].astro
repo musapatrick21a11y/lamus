@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+import Crumbs from '../components/Crumbs.astro';
+import ArticleCard from '../components/ArticleCard.astro';
+import { SECTIONS } from '../data/site.js';
+import { getArticles } from '../lib/articles.js';
+export function getStaticPaths() {
+  return SECTIONS.filter((s) => s.key !== 'home').map((s) => ({ params: { section: s.key }, props: { s } }));
+}
+const { s } = Astro.props;
+const latest = (await getArticles()).filter((a) => a.section.key === s.key).slice(0, 6);
+const crumbs = [{ name: 'Home', href: '/' }, { name: s.title, href: s.href }];
+---
+<Base title={s.title} path={s.href} crumbs={crumbs} description={s.blurb}>
+  <div class="phero"><div class="wrap"><h1>{s.title}</h1><p>{s.blurb}</p></div></div>
+  <div class="wrap"><Crumbs crumbs={crumbs} /></div>
+  <section class="band"><div class="wrap">
+    <h2>In this section</h2>
+    <div class="cards">{s.items.map((i) => <a class="card" href={i.href}><h3>{i.title}</h3><p>{i.desc}</p></a>)}</div>
+  </div></section>
+  {latest.length > 0 && <section class="band grey"><div class="wrap"><h2>Latest in {s.title.toLowerCase()}</h2>
+    <div class="cards">{latest.map((a) => <ArticleCard a={a} />)}</div></div></section>}
+</Base>

@@ -1,0 +1,50 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Crumbs from '../../../components/Crumbs.astro';
+import ArticleCard from '../../../components/ArticleCard.astro';
+import { SECTIONS, CONTACT_HREF } from '../../../data/site.js';
+import { getArticles } from '../../../lib/articles.js';
+export function getStaticPaths() {
+  return SECTIONS.flatMap((s) => s.items.map((p) => ({ params: { section: s.key, page: p.slug }, props: { s, p } })));
+}
+const { s, p } = Astro.props;
+const all = await getArticles();
+let list = all.filter((a) => a.item.href === p.href);
+let listTitle = 'Articles';
+let tags = [];
+if (s.key === 'home') {
+  if (p.slug === 'latest-updates') { list = all; listTitle = 'All articles, newest first'; }
+  else if (p.slug === 'featured-research') { list = all.filter((x) => x.data.featured); listTitle = 'Featured articles'; }
+  else if (p.slug === 'critical-security-alerts') { list = all.filter((x) => ['Critical', 'High'].includes(x.data.severity)); listTitle = 'Articles rated Critical or High'; }
+  else if (p.slug === 'trending-cybersecurity-topics') {
+    const n = {}; all.forEach((x) => x.data.tags.forEach((g) => { n[g] = (n[g] || 0) + 1; }));
+    tags = Object.entries(n).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).slice(0, 16);
+    list = all.slice(0, 6); listTitle = 'Most recent articles';
+  }
+}
+const showList = s.key !== 'services' && s.key !== 'about' && !(s.key === 'home' && p.slug === 'platform-overview');
+const crumbs = [{ name: 'Home', href: '/' }, ...(s.key === 'home' ? [] : [{ name: s.title, href: s.href }]), { name: p.title, href: p.href }];
+const sibs = s.items.filter((x) => x.slug !== p.slug);
+const draft = s.key === 'services' || s.key === 'about';
+---
+<Base title={p.title} path={p.href} crumbs={crumbs} description={p.desc}>
+  <div class="phero"><div class="wrap"><h1>{p.title}</h1><p>{p.desc}</p></div></div>
+  <div class="wrap"><Crumbs crumbs={crumbs} /></div>
+  <section class="band"><div class="wrap">
+    {draft && <p class="note">Starter copy. Replace it with your organization’s own details before launch, and add only credentials, clients and capabilities you can substantiate.</p>}
+    <h2>What this page covers</h2>
+    <div class="cards">{p.focus.map((f) => <div class="card"><h3>{f}</h3></div>)}</div>
+  </div></section>
+  {showList && (
+    <section class="band grey"><div class="wrap">
+      {tags.length > 0 && <><h2>Most used topics</h2><ul class="trend">{tags.map(([g, c]) => <li>{g} <span>({c})</span></li>)}</ul></>}
+      <h2>{listTitle}</h2>
+      {list.length > 0 ? <div class="cards">{list.map((a) => <ArticleCard a={a} />)}</div> : <p class="empty">No articles match yet.</p>}
+    </div></section>
+  )}
+  <section class="band"><div class="wrap">
+    <h2>Related pages</h2>
+    <div class="cards">{sibs.map((x) => <a class="card" href={x.href}><h3>{x.title}</h3></a>)}</div>
+    <p style="margin-top:28px"><a class="btn dark" href={s.key === 'services' ? CONTACT_HREF : s.href}>{s.key === 'services' ? 'Make an inquiry' : `Back to ${s.title}`}</a></p>
+  </div></section>
+</Base>

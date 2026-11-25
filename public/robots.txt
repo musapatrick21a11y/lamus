@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://lamuria-cyber-security.pages.dev/sitemap-index.xml
