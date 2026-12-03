@@ -7,7 +7,7 @@
 Open a terminal in the folder that contains `package.json`, then:
 
     npm install
-    npm run build      # should report about 74 pages (home, 7 sections, 40 submenu pages, search, one per article)
+    npm run build      # should report about 138 pages (home, 7 sections, 40 submenu pages, search, one per article: 89 at launch)
     npm run preview    # open the address it prints
 
 Commit the `package-lock.json` that `npm install` creates.
